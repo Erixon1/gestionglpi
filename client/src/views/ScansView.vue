@@ -245,7 +245,7 @@
         </div>
 
         <div class="modal-footer" style="margin-top:16px">
-          <button class="btn btn-primary" @click="closeDetail">Cerrar</button>
+          <a :href="`/ar/libro.html?isbn=${detail.scan.isbn}`" class="btn btn-ghost" style="margin-right:8px">Ver en AR</a>
         </div>
       </div>
     </div>

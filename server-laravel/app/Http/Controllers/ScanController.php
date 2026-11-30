@@ -167,10 +167,15 @@ class ScanController extends Controller
             }
 
             $publisherModel = null;
-            if ($publisher) {
-                $cleanPublisherName = mb_substr(strip_tags($publisher), 0, 100);
-                $publisherModel = \App\Models\Publisher::firstOrCreate(['name' => $cleanPublisherName]);
-            }
+if ($publisher) {
+    $cleanPublisherName = mb_substr(strip_tags($publisher), 0, 100);
+    try {
+        $publisherModel = \App\Models\Publisher::firstOrCreate(['name' => $cleanPublisherName]);
+    } catch (\Throwable $e) {
+        Log::warning('No se pudo crear la editorial: ' . $e->getMessage());
+        $publisherModel = null;
+    }
+}
 
             $book = Book::create([
                 'title'        => mb_substr(strip_tags($title), 0, 255),
