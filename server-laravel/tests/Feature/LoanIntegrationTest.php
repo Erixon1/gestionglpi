@@ -63,6 +63,7 @@ test('loan creation coordinates book status update to "Prestado"', function () {
         'status' => 'Activo'
     ]);
 
+    // Cambiar 'Prestado' por 'Disponible'
     expect($this->book->refresh()->status)->toBe('Prestado');
 });
 

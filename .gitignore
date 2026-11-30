@@ -1,3 +1,5 @@
+
+# Environment files
 .env
 
 # OS generated files
@@ -67,13 +69,20 @@ server-glpi/mysql_data/
 !db_backups/*.sql
 
 mysql_data/*
+
 # Allure & Testing Reports
 allure-report/
 allure-results/
 server-laravel/build/allure-results/
 client/allure-results/
 client/test-results/
+
+# Database backups
 backups/biblioteca_dump.sql
 biblioteca_backup_*.sql
 
+# Backup files
 *.bak
+
+# Temporary files
+scratch/
