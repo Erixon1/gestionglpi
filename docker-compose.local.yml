@@ -103,8 +103,36 @@ services:
     ports:
       - "8025:8025"
 
+  # Asistente IA ReadOut (Chatbot Streamlit: recepción, asesor, Whisper, Assistants API)
+  readout-chatbot:
+    build:
+      context: ./chatbot
+      dockerfile: Dockerfile
+    container_name: readout-chatbot
+    restart: unless-stopped
+    env_file:
+      - path: ./chatbot/.env
+        required: false
+    environment:
+      WAHA_URL: http://waha:3000
+    ports:
+      - "8501:8501"
+    volumes:
+      - chatbot_data:/app/data
+    depends_on:
+      - waha
+
+  # WhatsApp HTTP API (notificaciones del chatbot). Panel: http://localhost:3000/dashboard
+  waha:
+    image: devlikeapro/waha
+    container_name: waha
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+
 volumes:
   db_data:
   glpi_db_data:
   glpi_data:
   storage_public:
+  chatbot_data:

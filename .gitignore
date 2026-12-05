@@ -86,3 +86,13 @@ biblioteca_backup_*.sql
 
 # Temporary files
 scratch/
+
+# Chatbot (Streamlit / Python)
+chatbot/.env
+chatbot/venv/
+chatbot/.venv/
+chatbot/node_modules/
+chatbot/data/
+chatbot/**/__pycache__/
+chatbot/*service_account*.json
+chatbot/gen-lang-client-*.json

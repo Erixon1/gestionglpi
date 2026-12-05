@@ -1,0 +1,1 @@
+& .\scripts\iniciar.ps1

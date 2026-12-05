@@ -11,6 +11,7 @@ const PublishersView = () => import('@/views/PublishersView.vue')
 const LoansView     = () => import('@/views/LoansView.vue')
 const UsersView     = () => import('@/views/UsersView.vue')
 const GlpiView      = () => import('@/views/GlpiView.vue')
+const ChatbotView   = () => import('@/views/ChatbotView.vue')
 const NotFoundView  = () => import('@/views/NotFoundView.vue')
 
 const router = createRouter({
@@ -79,6 +80,12 @@ const router = createRouter({
       name: 'glpi',
       component: GlpiView,
       meta: { title: 'GLPI', permission: 'glpi.manage' },
+    },
+    {
+      path: '/chatbot',
+      name: 'chatbot',
+      component: ChatbotView,
+      meta: { title: 'Asistente IA' },
     },
     {
       path: '/:pathMatch(.*)*',
