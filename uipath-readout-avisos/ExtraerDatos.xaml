@@ -1,0 +1,469 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="ExtraerDatos" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_Config" Type="InArgument(scg:Dictionary(x:String, x:String))" />
+    <x:Property Name="out_dtUsuarios" Type="OutArgument(sd:DataTable)" />
+    <x:Property Name="out_dtPrestamos" Type="OutArgument(sd:DataTable)" />
+  </x:Members>
+  <VisualBasic.Settings>
+    <x:Null />
+  </VisualBasic.Settings>
+  <sap2010:WorkflowViewState.IdRef>ExtraerDatos_1</sap2010:WorkflowViewState.IdRef>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>GlobalConstantsNamespace</x:String>
+      <x:String>GlobalVariablesNamespace</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>Microsoft.VisualBasic.Activities</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Expressions</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Text</x:String>
+      <x:String>System.Text.RegularExpressions</x:String>
+      <x:String>System.Xml.Linq</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Data.DataSetExtensions</AssemblyReference>
+      <AssemblyReference>System.Drawing</AssemblyReference>
+      <AssemblyReference>System.Windows.Forms</AssemblyReference>
+      <AssemblyReference>System.Xml</AssemblyReference>
+      <AssemblyReference>System.Xml.Linq</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UiAutomation.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Excel</AssemblyReference>
+      <AssemblyReference>UiPath.Excel.Activities</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.ObjectModel</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <TryCatch DisplayName="Extraccion con cierre de navegador" sap2010:WorkflowViewState.IdRef="TryCatch_1">
+    <sap:WorkflowViewStateService.ViewState>
+      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+      </scg:Dictionary>
+    </sap:WorkflowViewStateService.ViewState>
+    <TryCatch.Try>
+      <Sequence DisplayName="Extraer" sap2010:WorkflowViewState.IdRef="Sequence_14">
+        <Sequence.Variables>
+          <Variable x:TypeArguments="x:String" Name="strApp" />
+          <Variable x:TypeArguments="x:String" Name="strBase" />
+          <Variable x:TypeArguments="x:String" Name="strHtml" />
+          <Variable x:TypeArguments="sd:DataTable" Name="dtTabla" />
+          <Variable x:TypeArguments="sd:DataTable" Name="dtAcum" />
+          <Variable x:TypeArguments="x:Boolean" Name="bExiste" />
+          <Variable x:TypeArguments="x:Boolean" Name="bSiguiente" />
+          <Variable x:TypeArguments="x:Int32" Name="intPaginas" />
+          <Variable x:TypeArguments="x:Boolean" Name="bLogin" />
+          <Variable x:TypeArguments="ui:Browser" Name="brw" />
+          <Variable x:TypeArguments="x:Boolean" Name="bTabla" />
+          <Variable x:TypeArguments="x:Int32" Name="intEspera" />
+        </Sequence.Variables>
+        <Assign DisplayName="Selector base navegador" sap2010:WorkflowViewState.IdRef="Assign_1">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[strApp]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["&lt;html app='msedge.exe' title='*' /&gt;"]</InArgument>
+          </Assign.Value>
+        </Assign>
+        <Assign DisplayName="Base URL" sap2010:WorkflowViewState.IdRef="Assign_2">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[strBase]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">[in_Config("base_url").TrimEnd("/"c)]</InArgument>
+          </Assign.Value>
+        </Assign>
+        <Assign DisplayName="Acumulador" sap2010:WorkflowViewState.IdRef="Assign_3">
+          <Assign.To>
+            <OutArgument x:TypeArguments="sd:DataTable">[dtAcum]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="sd:DataTable">[New System.Data.DataTable()]</InArgument>
+          </Assign.Value>
+        </Assign>
+        <ui:OpenBrowser AutomaticallyDownloadWebDriver="{x:Null}" CommunicationMethod="{x:Null}" Hidden="{x:Null}" Private="{x:Null}" BrowserType="Edge" DisplayName="Abrir navegador" sap2010:WorkflowViewState.IdRef="OpenBrowser_1" NewSession="True" UiBrowser="[brw]" Url="[strBase &amp; &quot;/login&quot;]">
+          <ui:OpenBrowser.Body>
+            <ActivityAction x:TypeArguments="x:Object">
+              <ActivityAction.Argument>
+                <DelegateInArgument x:TypeArguments="x:Object" Name="currentBrowser" />
+              </ActivityAction.Argument>
+              <Sequence DisplayName="Sesion web" sap2010:WorkflowViewState.IdRef="Sequence_13">
+                <ui:UiElementExists DisplayName="Existe formulario de login" Exists="[bLogin]" sap2010:WorkflowViewState.IdRef="UiElementExists_1">
+                  <ui:UiElementExists.Target>
+                    <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="11b7f7bf-9852-4bd7-b9c8-ba770689408a" Selector="[strApp &amp; &quot;&lt;webctrl id='email' tag='INPUT' /&gt;&quot;]" TimeoutMS="[10000]" WaitForReady="INTERACTIVE" />
+                  </ui:UiElementExists.Target>
+                </ui:UiElementExists>
+                <If Condition="[bLogin]" DisplayName="Necesita login?" sap2010:WorkflowViewState.IdRef="If_1">
+                  <If.Then>
+                    <Sequence DisplayName="Login" sap2010:WorkflowViewState.IdRef="Sequence_1">
+                      <ui:TypeInto DelayBefore="{x:Null}" DelayBetweenKeys="{x:Null}" DelayMS="{x:Null}" EmptyField="{x:Null}" SendWindowMessages="{x:Null}" SimulateType="{x:Null}" Activate="True" AlterIfDisabled="True" ClickBeforeTyping="True" DisplayName="Email" sap2010:WorkflowViewState.IdRef="TypeInto_1" Text="[in_Config(&quot;login_email&quot;)]">
+                        <ui:TypeInto.Target>
+                          <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="54b401b4-36b9-4ae0-b5ee-9800428dd59d" Selector="[strApp &amp; &quot;&lt;webctrl id='email' tag='INPUT' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+                            <ui:Target.TimeoutMS>
+                              <InArgument x:TypeArguments="x:Int32" />
+                            </ui:Target.TimeoutMS>
+                          </ui:Target>
+                        </ui:TypeInto.Target>
+                      </ui:TypeInto>
+                      <ui:TypeInto DelayBefore="{x:Null}" DelayBetweenKeys="{x:Null}" DelayMS="{x:Null}" EmptyField="{x:Null}" SendWindowMessages="{x:Null}" SimulateType="{x:Null}" Activate="True" AlterIfDisabled="True" ClickBeforeTyping="True" DisplayName="Password" sap2010:WorkflowViewState.IdRef="TypeInto_2" Text="[in_Config(&quot;login_password&quot;)]">
+                        <ui:TypeInto.Target>
+                          <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="71d1f5ff-25b6-43b8-813f-a64edbd9c637" Selector="[strApp &amp; &quot;&lt;webctrl id='password' tag='INPUT' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+                            <ui:Target.TimeoutMS>
+                              <InArgument x:TypeArguments="x:Int32" />
+                            </ui:Target.TimeoutMS>
+                          </ui:Target>
+                        </ui:TypeInto.Target>
+                      </ui:TypeInto>
+                      <ui:Click DelayBefore="{x:Null}" DelayMS="{x:Null}" SendWindowMessages="{x:Null}" SimulateClick="{x:Null}" AlterIfDisabled="True" ClickType="CLICK_SINGLE" DisplayName="Iniciar sesion" sap2010:WorkflowViewState.IdRef="Click_1" KeyModifiers="None" MouseButton="BTN_LEFT">
+                        <ui:Click.CursorPosition>
+                          <ui:CursorPosition Position="Center">
+                            <ui:CursorPosition.OffsetX>
+                              <InArgument x:TypeArguments="x:Int32" />
+                            </ui:CursorPosition.OffsetX>
+                            <ui:CursorPosition.OffsetY>
+                              <InArgument x:TypeArguments="x:Int32" />
+                            </ui:CursorPosition.OffsetY>
+                          </ui:CursorPosition>
+                        </ui:Click.CursorPosition>
+                        <ui:Click.Target>
+                          <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="4dfae09a-6d05-48e8-8d57-f3b4e1ba7054" Selector="[strApp &amp; &quot;&lt;webctrl id='btn-login' tag='BUTTON' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+                            <ui:Target.TimeoutMS>
+                              <InArgument x:TypeArguments="x:Int32" />
+                            </ui:Target.TimeoutMS>
+                          </ui:Target>
+                        </ui:Click.Target>
+                      </ui:Click>
+                      <Delay Duration="00:00:04" sap2010:WorkflowViewState.IdRef="Delay_1" />
+                    </Sequence>
+                  </If.Then>
+                </If>
+                <ui:NavigateTo Browser="[brw]" DisplayName="Navegar" sap2010:WorkflowViewState.IdRef="NavigateTo_1" Url="[strBase &amp; &quot;/users&quot;]" />
+                <Sequence DisplayName="Esperar tabla Nombre" sap2010:WorkflowViewState.IdRef="Sequence_4">
+                  <Assign DisplayName="HTML vacio" sap2010:WorkflowViewState.IdRef="Assign_4">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[strHtml]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[""]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Intentos a cero" sap2010:WorkflowViewState.IdRef="Assign_5">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Int32">[intEspera]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Int32">[0]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <While DisplayName="Sondear tabla" sap2010:WorkflowViewState.IdRef="While_1" Condition="[Not strHtml.Contains(&quot;&gt;Nombre&lt;&quot;) AndAlso intEspera &lt; 25]">
+                    <Sequence DisplayName="Sondeo" sap2010:WorkflowViewState.IdRef="Sequence_3">
+                      <ui:UiElementExists DisplayName="Existe tabla" Exists="[bTabla]" sap2010:WorkflowViewState.IdRef="UiElementExists_2">
+                        <ui:UiElementExists.Target>
+                          <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="86b45703-0d32-4c14-9062-93bf243e5fa1" Selector="[strApp &amp; &quot;&lt;webctrl tag='TABLE' class='table' /&gt;&quot;]" TimeoutMS="[1500]" WaitForReady="INTERACTIVE" />
+                        </ui:UiElementExists.Target>
+                      </ui:UiElementExists>
+                      <If Condition="[bTabla]" DisplayName="Hay tabla?" sap2010:WorkflowViewState.IdRef="If_2">
+                        <If.Then>
+                          <Sequence DisplayName="Leer" sap2010:WorkflowViewState.IdRef="Sequence_2">
+                            <ui:GetAttribute ContinueOnError="{x:Null}" Attribute="outerhtml" DisplayName="Obtener HTML de la tabla" sap2010:WorkflowViewState.IdRef="GetAttribute_1">
+                              <ui:GetAttribute.Result>
+                                <OutArgument x:TypeArguments="x:String">[strHtml]</OutArgument>
+                              </ui:GetAttribute.Result>
+                              <ui:GetAttribute.Target>
+                                <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="794fbd4c-1380-4412-8c4b-463f52e47076" Selector="[strApp &amp; &quot;&lt;webctrl tag='TABLE' class='table' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+                                  <ui:Target.TimeoutMS>
+                                    <InArgument x:TypeArguments="x:Int32" />
+                                  </ui:Target.TimeoutMS>
+                                </ui:Target>
+                              </ui:GetAttribute.Target>
+                            </ui:GetAttribute>
+                          </Sequence>
+                        </If.Then>
+                      </If>
+                      <If Condition="[Not strHtml.Contains(&quot;&gt;Nombre&lt;&quot;)]" DisplayName="Reintentar" sap2010:WorkflowViewState.IdRef="If_3">
+                        <If.Then>
+                          <Delay Duration="00:00:01" sap2010:WorkflowViewState.IdRef="Delay_2" />
+                        </If.Then>
+                      </If>
+                      <Assign DisplayName="Intento" sap2010:WorkflowViewState.IdRef="Assign_6">
+                        <Assign.To>
+                          <OutArgument x:TypeArguments="x:Int32">[intEspera]</OutArgument>
+                        </Assign.To>
+                        <Assign.Value>
+                          <InArgument x:TypeArguments="x:Int32">[intEspera + 1]</InArgument>
+                        </Assign.Value>
+                      </Assign>
+                    </Sequence>
+                  </While>
+                  <Assign DisplayName="Tabla correcta" sap2010:WorkflowViewState.IdRef="Assign_7">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Boolean">[bExiste]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Boolean">[strHtml.Contains("&gt;Nombre&lt;")]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <ui:LogMessage DisplayName="Log" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="[&quot;Tabla Nombre: encontrada=&quot; &amp; bExiste.ToString() &amp; &quot; tras &quot; &amp; intEspera.ToString() &amp; &quot; intento(s)&quot;]" />
+                </Sequence>
+                <If Condition="[Not bExiste]" DisplayName="If" sap2010:WorkflowViewState.IdRef="If_4">
+                  <If.Then>
+                    <Throw DisplayName="Throw" Exception="[New System.Exception(&quot;No se pudo cargar la tabla de usuarios (/users). Verifique credenciales y permisos users.manage.&quot;)]" sap2010:WorkflowViewState.IdRef="Throw_1" />
+                  </If.Then>
+                </If>
+                <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" DisplayName="Invocar ParsearTabla.xaml" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_1" UnSafe="False" WorkflowFileName="ParsearTabla.xaml">
+                  <ui:InvokeWorkflowFile.Arguments>
+                    <InArgument x:TypeArguments="x:String" x:Key="in_Html">[strHtml]</InArgument>
+                    <InArgument x:TypeArguments="x:String" x:Key="in_Columnas">["ID;Nombre;Email;Rol"]</InArgument>
+                    <OutArgument x:TypeArguments="sd:DataTable" x:Key="out_Tabla">[out_dtUsuarios]</OutArgument>
+                  </ui:InvokeWorkflowFile.Arguments>
+                </ui:InvokeWorkflowFile>
+                <ui:LogMessage DisplayName="Log" sap2010:WorkflowViewState.IdRef="LogMessage_2" Level="Info" Message="[&quot;Usuarios cargados: &quot; &amp; out_dtUsuarios.Rows.Count.ToString()]" />
+                <ForEach x:TypeArguments="x:String" DisplayName="Por estado" sap2010:WorkflowViewState.IdRef="ForEach`1_1" Values="[New String() {&quot;Activo&quot;, &quot;Atrasado&quot;}]">
+                  <ActivityAction x:TypeArguments="x:String">
+                    <ActivityAction.Argument>
+                      <DelegateInArgument x:TypeArguments="x:String" Name="estadoActual" />
+                    </ActivityAction.Argument>
+                    <Sequence DisplayName="Estado" sap2010:WorkflowViewState.IdRef="Sequence_12">
+                      <ui:NavigateTo Browser="[brw]" DisplayName="Navegar" sap2010:WorkflowViewState.IdRef="NavigateTo_2" Url="[strBase &amp; &quot;/loans?status=&quot; &amp; estadoActual]" />
+                      <Delay Duration="00:00:02" sap2010:WorkflowViewState.IdRef="Delay_3" />
+                      <Assign DisplayName="Iniciar paginacion" sap2010:WorkflowViewState.IdRef="Assign_8">
+                        <Assign.To>
+                          <OutArgument x:TypeArguments="x:Boolean">[bSiguiente]</OutArgument>
+                        </Assign.To>
+                        <Assign.Value>
+                          <InArgument x:TypeArguments="x:Boolean">[True]</InArgument>
+                        </Assign.Value>
+                      </Assign>
+                      <Assign DisplayName="Reiniciar contador" sap2010:WorkflowViewState.IdRef="Assign_9">
+                        <Assign.To>
+                          <OutArgument x:TypeArguments="x:Int32">[intPaginas]</OutArgument>
+                        </Assign.To>
+                        <Assign.Value>
+                          <InArgument x:TypeArguments="x:Int32">[1]</InArgument>
+                        </Assign.Value>
+                      </Assign>
+                      <While DisplayName="Recorrer paginas" sap2010:WorkflowViewState.IdRef="While_3" Condition="[bSiguiente AndAlso intPaginas &lt;= 200]">
+                        <Sequence DisplayName="Procesar pagina" sap2010:WorkflowViewState.IdRef="Sequence_11">
+                          <Sequence.Variables>
+                            <Variable x:TypeArguments="x:String" Name="strPag" />
+                            <Variable x:TypeArguments="x:Boolean" Name="bPag" />
+                          </Sequence.Variables>
+                          <Delay Duration="00:00:02" sap2010:WorkflowViewState.IdRef="Delay_4" />
+                          <Sequence DisplayName="Esperar tabla Libro" sap2010:WorkflowViewState.IdRef="Sequence_7">
+                            <Assign DisplayName="HTML vacio" sap2010:WorkflowViewState.IdRef="Assign_10">
+                              <Assign.To>
+                                <OutArgument x:TypeArguments="x:String">[strHtml]</OutArgument>
+                              </Assign.To>
+                              <Assign.Value>
+                                <InArgument x:TypeArguments="x:String">[""]</InArgument>
+                              </Assign.Value>
+                            </Assign>
+                            <Assign DisplayName="Intentos a cero" sap2010:WorkflowViewState.IdRef="Assign_11">
+                              <Assign.To>
+                                <OutArgument x:TypeArguments="x:Int32">[intEspera]</OutArgument>
+                              </Assign.To>
+                              <Assign.Value>
+                                <InArgument x:TypeArguments="x:Int32">[0]</InArgument>
+                              </Assign.Value>
+                            </Assign>
+                            <While DisplayName="Sondear tabla" sap2010:WorkflowViewState.IdRef="While_2" Condition="[Not strHtml.Contains(&quot;&gt;Libro&lt;&quot;) AndAlso intEspera &lt; 10]">
+                              <Sequence DisplayName="Sondeo" sap2010:WorkflowViewState.IdRef="Sequence_6">
+                                <ui:UiElementExists DisplayName="Existe tabla" Exists="[bTabla]" sap2010:WorkflowViewState.IdRef="UiElementExists_3">
+                                  <ui:UiElementExists.Target>
+                                    <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="7021e7e6-3e08-4909-a822-e0c58d05237d" Selector="[strApp &amp; &quot;&lt;webctrl tag='TABLE' class='table' /&gt;&quot;]" TimeoutMS="[1500]" WaitForReady="INTERACTIVE" />
+                                  </ui:UiElementExists.Target>
+                                </ui:UiElementExists>
+                                <If Condition="[bTabla]" DisplayName="Hay tabla?" sap2010:WorkflowViewState.IdRef="If_5">
+                                  <If.Then>
+                                    <Sequence DisplayName="Leer" sap2010:WorkflowViewState.IdRef="Sequence_5">
+                                      <ui:GetAttribute ContinueOnError="{x:Null}" Attribute="outerhtml" DisplayName="Obtener HTML de la tabla" sap2010:WorkflowViewState.IdRef="GetAttribute_2">
+                                        <ui:GetAttribute.Result>
+                                          <OutArgument x:TypeArguments="x:String">[strHtml]</OutArgument>
+                                        </ui:GetAttribute.Result>
+                                        <ui:GetAttribute.Target>
+                                          <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="14573293-cda7-4328-8c45-949df69fc6fb" Selector="[strApp &amp; &quot;&lt;webctrl tag='TABLE' class='table' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+                                            <ui:Target.TimeoutMS>
+                                              <InArgument x:TypeArguments="x:Int32" />
+                                            </ui:Target.TimeoutMS>
+                                          </ui:Target>
+                                        </ui:GetAttribute.Target>
+                                      </ui:GetAttribute>
+                                    </Sequence>
+                                  </If.Then>
+                                </If>
+                                <If Condition="[Not strHtml.Contains(&quot;&gt;Libro&lt;&quot;)]" DisplayName="Reintentar" sap2010:WorkflowViewState.IdRef="If_6">
+                                  <If.Then>
+                                    <Delay Duration="00:00:01" sap2010:WorkflowViewState.IdRef="Delay_5" />
+                                  </If.Then>
+                                </If>
+                                <Assign DisplayName="Intento" sap2010:WorkflowViewState.IdRef="Assign_12">
+                                  <Assign.To>
+                                    <OutArgument x:TypeArguments="x:Int32">[intEspera]</OutArgument>
+                                  </Assign.To>
+                                  <Assign.Value>
+                                    <InArgument x:TypeArguments="x:Int32">[intEspera + 1]</InArgument>
+                                  </Assign.Value>
+                                </Assign>
+                              </Sequence>
+                            </While>
+                            <Assign DisplayName="Tabla correcta" sap2010:WorkflowViewState.IdRef="Assign_13">
+                              <Assign.To>
+                                <OutArgument x:TypeArguments="x:Boolean">[bExiste]</OutArgument>
+                              </Assign.To>
+                              <Assign.Value>
+                                <InArgument x:TypeArguments="x:Boolean">[strHtml.Contains("&gt;Libro&lt;")]</InArgument>
+                              </Assign.Value>
+                            </Assign>
+                            <ui:LogMessage DisplayName="Log" sap2010:WorkflowViewState.IdRef="LogMessage_3" Level="Info" Message="[&quot;Tabla Libro: encontrada=&quot; &amp; bExiste.ToString() &amp; &quot; tras &quot; &amp; intEspera.ToString() &amp; &quot; intento(s)&quot;]" />
+                          </Sequence>
+                          <If Condition="[bExiste]" DisplayName="Hay filas?" sap2010:WorkflowViewState.IdRef="If_7">
+                            <If.Then>
+                              <Sequence DisplayName="Extraer pagina" sap2010:WorkflowViewState.IdRef="Sequence_8">
+                                <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" DisplayName="Invocar ParsearTabla.xaml" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_2" UnSafe="False" WorkflowFileName="ParsearTabla.xaml">
+                                  <ui:InvokeWorkflowFile.Arguments>
+                                    <InArgument x:TypeArguments="x:String" x:Key="in_Html">[strHtml]</InArgument>
+                                    <InArgument x:TypeArguments="x:String" x:Key="in_Columnas">["ID;Libro;Usuario;FechaPrestamo;FechaDevolucion;Estado"]</InArgument>
+                                    <OutArgument x:TypeArguments="sd:DataTable" x:Key="out_Tabla">[dtTabla]</OutArgument>
+                                  </ui:InvokeWorkflowFile.Arguments>
+                                </ui:InvokeWorkflowFile>
+                                <ui:InvokeCode ContinueOnError="{x:Null}" Code="If dtAcum.Columns.Count = 0 Then&#xA;    dtAcum = dtTabla.Clone()&#xA;End If&#xA;dtAcum.Merge(dtTabla)" DisplayName="Acumular filas" sap2010:WorkflowViewState.IdRef="InvokeCode_1">
+                                  <ui:InvokeCode.Arguments>
+                                    <InOutArgument x:TypeArguments="sd:DataTable" x:Key="dtAcum">[dtAcum]</InOutArgument>
+                                    <InArgument x:TypeArguments="sd:DataTable" x:Key="dtTabla">[dtTabla]</InArgument>
+                                  </ui:InvokeCode.Arguments>
+                                </ui:InvokeCode>
+                                <ui:LogMessage DisplayName="Log" sap2010:WorkflowViewState.IdRef="LogMessage_4" Level="Info" Message="[&quot;Pagina &quot; &amp; intPaginas.ToString() &amp; &quot; (&quot; &amp; estadoActual &amp; &quot;): &quot; &amp; dtTabla.Rows.Count.ToString() &amp; &quot; filas&quot;]" />
+                              </Sequence>
+                            </If.Then>
+                          </If>
+                          <Assign DisplayName="Sin siguiente por defecto" sap2010:WorkflowViewState.IdRef="Assign_14">
+                            <Assign.To>
+                              <OutArgument x:TypeArguments="x:Boolean">[bSiguiente]</OutArgument>
+                            </Assign.To>
+                            <Assign.Value>
+                              <InArgument x:TypeArguments="x:Boolean">[False]</InArgument>
+                            </Assign.Value>
+                          </Assign>
+                          <ui:UiElementExists DisplayName="Existe paginacion" Exists="[bPag]" sap2010:WorkflowViewState.IdRef="UiElementExists_4">
+                            <ui:UiElementExists.Target>
+                              <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="6dc410cb-77de-4643-85dd-dc9f4acdaeeb" Selector="[strApp &amp; &quot;&lt;webctrl tag='DIV' class='pagination' /&gt;&quot;]" TimeoutMS="[1500]" WaitForReady="INTERACTIVE" />
+                            </ui:UiElementExists.Target>
+                          </ui:UiElementExists>
+                          <If Condition="[bExiste AndAlso bPag]" DisplayName="Hay paginacion?" sap2010:WorkflowViewState.IdRef="If_9">
+                            <If.Then>
+                              <Sequence DisplayName="Evaluar paginacion" sap2010:WorkflowViewState.IdRef="Sequence_10">
+                                <ui:GetAttribute ContinueOnError="{x:Null}" Attribute="innertext" DisplayName="Texto de paginacion" sap2010:WorkflowViewState.IdRef="GetAttribute_3">
+                                  <ui:GetAttribute.Result>
+                                    <OutArgument x:TypeArguments="x:String">[strPag]</OutArgument>
+                                  </ui:GetAttribute.Result>
+                                  <ui:GetAttribute.Target>
+                                    <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="6d76b583-65ba-43b0-98cb-11dad1d8023a" Selector="[strApp &amp; &quot;&lt;webctrl tag='DIV' class='pagination' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+                                      <ui:Target.TimeoutMS>
+                                        <InArgument x:TypeArguments="x:Int32" />
+                                      </ui:Target.TimeoutMS>
+                                    </ui:Target>
+                                  </ui:GetAttribute.Target>
+                                </ui:GetAttribute>
+                                <ui:InvokeCode ContinueOnError="{x:Null}" Code="Dim m As Match = Regex.Match(strPag, &quot;(\d+)\s+de\s+(\d+)&quot;)&#xA;bSiguiente = m.Success AndAlso CInt(m.Groups(1).Value) &lt; CInt(m.Groups(2).Value)" DisplayName="Hay pagina siguiente?" sap2010:WorkflowViewState.IdRef="InvokeCode_2">
+                                  <ui:InvokeCode.Arguments>
+                                    <InArgument x:TypeArguments="x:String" x:Key="strPag">[strPag]</InArgument>
+                                    <OutArgument x:TypeArguments="x:Boolean" x:Key="bSiguiente">[bSiguiente]</OutArgument>
+                                  </ui:InvokeCode.Arguments>
+                                </ui:InvokeCode>
+                                <If Condition="[bSiguiente]" DisplayName="Pasar de pagina" sap2010:WorkflowViewState.IdRef="If_8">
+                                  <If.Then>
+                                    <Sequence DisplayName="Ir a siguiente" sap2010:WorkflowViewState.IdRef="Sequence_9">
+                                      <ui:Click DelayBefore="{x:Null}" DelayMS="{x:Null}" SendWindowMessages="{x:Null}" SimulateClick="{x:Null}" AlterIfDisabled="True" ClickType="CLICK_SINGLE" DisplayName="Click Siguiente" sap2010:WorkflowViewState.IdRef="Click_2" KeyModifiers="None" MouseButton="BTN_LEFT">
+                                        <ui:Click.CursorPosition>
+                                          <ui:CursorPosition Position="Center">
+                                            <ui:CursorPosition.OffsetX>
+                                              <InArgument x:TypeArguments="x:Int32" />
+                                            </ui:CursorPosition.OffsetX>
+                                            <ui:CursorPosition.OffsetY>
+                                              <InArgument x:TypeArguments="x:Int32" />
+                                            </ui:CursorPosition.OffsetY>
+                                          </ui:CursorPosition>
+                                        </ui:Click.CursorPosition>
+                                        <ui:Click.Target>
+                                          <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="f7a5c046-42a9-4270-a21c-8e94e26385bb" Selector="[strApp &amp; &quot;&lt;webctrl tag='BUTTON' innertext='*Siguiente*' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+                                            <ui:Target.TimeoutMS>
+                                              <InArgument x:TypeArguments="x:Int32" />
+                                            </ui:Target.TimeoutMS>
+                                          </ui:Target>
+                                        </ui:Click.Target>
+                                      </ui:Click>
+                                      <Delay Duration="00:00:01" sap2010:WorkflowViewState.IdRef="Delay_6" />
+                                    </Sequence>
+                                  </If.Then>
+                                </If>
+                              </Sequence>
+                            </If.Then>
+                          </If>
+                          <Assign DisplayName="Contar pagina" sap2010:WorkflowViewState.IdRef="Assign_15">
+                            <Assign.To>
+                              <OutArgument x:TypeArguments="x:Int32">[intPaginas]</OutArgument>
+                            </Assign.To>
+                            <Assign.Value>
+                              <InArgument x:TypeArguments="x:Int32">[intPaginas + 1]</InArgument>
+                            </Assign.Value>
+                          </Assign>
+                        </Sequence>
+                      </While>
+                    </Sequence>
+                  </ActivityAction>
+                </ForEach>
+              </Sequence>
+            </ActivityAction>
+          </ui:OpenBrowser.Body>
+        </ui:OpenBrowser>
+        <Assign DisplayName="Salida prestamos" sap2010:WorkflowViewState.IdRef="Assign_16">
+          <Assign.To>
+            <OutArgument x:TypeArguments="sd:DataTable">[out_dtPrestamos]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="sd:DataTable">[dtAcum]</InArgument>
+          </Assign.Value>
+        </Assign>
+        <ui:LogMessage DisplayName="Log" sap2010:WorkflowViewState.IdRef="LogMessage_5" Level="Info" Message="[&quot;Prestamos extraidos (Activo+Atrasado): &quot; &amp; out_dtPrestamos.Rows.Count.ToString()]" />
+      </Sequence>
+    </TryCatch.Try>
+    <TryCatch.Catches>
+      <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_1">
+        <ActivityAction x:TypeArguments="s:Exception">
+          <ActivityAction.Argument>
+            <DelegateInArgument x:TypeArguments="s:Exception" Name="exception" />
+          </ActivityAction.Argument>
+          <Rethrow DisplayName="Rethrow" sap2010:WorkflowViewState.IdRef="Rethrow_1" />
+        </ActivityAction>
+      </Catch>
+    </TryCatch.Catches>
+    <TryCatch.Finally>
+      <ui:CloseApplication ContinueOnError="True" DisplayName="Cerrar navegador" sap2010:WorkflowViewState.IdRef="CloseApplication_1">
+        <ui:CloseApplication.Target>
+          <ui:Target ClippingRegion="{x:Null}" Element="{x:Null}" Id="c1969818-9853-4b9a-9fc6-ff932e110646" Selector="[&quot;&lt;html app='msedge.exe' title='*Biblioteca*' /&gt;&quot;]" WaitForReady="INTERACTIVE">
+            <ui:Target.TimeoutMS>
+              <InArgument x:TypeArguments="x:Int32" />
+            </ui:Target.TimeoutMS>
+          </ui:Target>
+        </ui:CloseApplication.Target>
+      </ui:CloseApplication>
+    </TryCatch.Finally>
+  </TryCatch>
+</Activity>
