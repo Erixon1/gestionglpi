@@ -29,6 +29,11 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
 
     // ── Libros ────────────────────────────────────────────────────────────
+    // Mapa 3D / VR de la biblioteca
+    Route::get('/library/map', [\App\Http\Controllers\LibraryMapController::class, 'index']);
+    Route::put('/books/{id}/location', [\App\Http\Controllers\LibraryMapController::class, 'updateLocation'])
+        ->middleware('permission:books.manage');
+
     Route::get('/books/search', [BookController::class, 'search']);
     Route::get('/books', [BookController::class, 'index']);
     Route::get('/books/{id}', [BookController::class, 'show']);

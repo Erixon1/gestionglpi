@@ -56,7 +56,12 @@ import {
   faShieldAlt,
   faUserEdit,
   faBarcode,
-  faRobot
+  faRobot,
+  faMapLocationDot,
+  faRoute,
+  faCube,
+  faPersonWalking,
+  faStopwatch
 } from '@fortawesome/free-solid-svg-icons'
 
 library.add(
@@ -105,7 +110,12 @@ library.add(
   faShieldAlt,
   faUserEdit,
   faBarcode,
-  faRobot
+  faRobot,
+  faMapLocationDot,
+  faRoute,
+  faCube,
+  faPersonWalking,
+  faStopwatch
 )
 
 const app   = createApp(App)

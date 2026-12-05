@@ -12,6 +12,7 @@ const LoansView     = () => import('@/views/LoansView.vue')
 const UsersView     = () => import('@/views/UsersView.vue')
 const GlpiView      = () => import('@/views/GlpiView.vue')
 const ChatbotView   = () => import('@/views/ChatbotView.vue')
+const LibraryMapView = () => import('@/views/LibraryMapView.vue')
 const NotFoundView  = () => import('@/views/NotFoundView.vue')
 
 const router = createRouter({
@@ -80,6 +81,12 @@ const router = createRouter({
       name: 'glpi',
       component: GlpiView,
       meta: { title: 'GLPI', permission: 'glpi.manage' },
+    },
+    {
+      path: '/library-map',
+      name: 'library-map',
+      component: LibraryMapView,
+      meta: { title: 'Biblioteca 3D' },
     },
     {
       path: '/chatbot',

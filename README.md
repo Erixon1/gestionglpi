@@ -55,7 +55,8 @@ npm install
 ```
 
 ## Asistente IA (Chatbot)
-1. `cp chatbot/.env.example chatbot/.env` y completar `OPENAI_API_KEY` (o `FORCE_MOCK_MODE=true` para demo sin APIs).
+1. `cp chatbot/.env.example chatbot/.env` y completar `OPENAI_API_KEY` (clave de Groq `gsk_...` o de OpenAI `sk-...`). Lo que quede vacío (SMTP, Google Sheets) funciona en modo simulado; **no deje los valores de ejemplo** (`tu_correo@gmail.com`, etc.) porque se intentarían usar como reales.
+   - WhatsApp: `cp .env.example .env` en la raíz y definir `WAHA_API_KEY` / `WAHA_DASHBOARD_PASSWORD` (credenciales fijas; WAHA y el chatbot usan la misma clave). Luego entrar a http://localhost:3000/dashboard, iniciar la sesión `default` y escanear el QR con WhatsApp (la sesión queda guardada en el volumen `waha_sessions`).
 2. Con Docker: `docker compose up -d readout-chatbot waha` → http://localhost:8501
    Sin Docker: `cd chatbot && python -m venv venv && venv\Scriptsctivate && pip install -r requirements.txt && python -m streamlit run app.py`
 3. En el frontend aparece en el menú lateral como **Asistente IA** (`/chatbot`). Si el chatbot corre en otra URL, definir `VITE_CHATBOT_URL` en `client/.env`.

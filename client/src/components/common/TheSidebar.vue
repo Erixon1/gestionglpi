@@ -89,6 +89,7 @@ const mainItems = computed(() => {
     { icon: 'tags',           label: 'Géneros',     route: '/genres',     permission: 'catalog.manage' },
     { icon: 'building',       label: 'Editoriales', route: '/publishers', permission: 'catalog.manage' },
     { icon: 'clipboard-list', label: 'Préstamos',   route: '/loans',     permission: 'loans.view_own' },
+    { icon: 'map-location-dot', label: 'Biblioteca 3D', route: '/library-map' },
     { icon: 'robot',          label: 'Asistente IA', route: '/chatbot' },
   ]
 
