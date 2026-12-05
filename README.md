@@ -7,6 +7,9 @@ Este repositorio contiene el sistema completo de gestión de biblioteca, incluye
 - **`/client`**: Aplicación Frontend desarrollada en Vue.js.
 - **`/server-laravel`**: API Backend desarrollada en Laravel 10.
 - **`/server-glpi`**: Entorno Dockerizado con GLPI y su respectiva base de datos MariaDB.
+- **`/chatbot`**: Asistente IA ReadOut (Streamlit + OpenAI/Groq): recepción de préstamos, asesor literario, transcriptor Whisper y Assistants API con Email/Sheets/WhatsApp. Ver `chatbot/README.md`.
+- **`/uipath-readout-avisos`**: Flujo RPA (UiPath) de avisos a lectores morosos y reportes de auditoría.
+- **`client/public/ar/libro.html`**: Visor de Realidad Aumentada por ISBN (accesible desde "Libros escaneados" → "Ver en AR").
 - **`/db_backups`**: Exportaciones SQL con los datos actuales (libros, usuarios, activos).
 
 ## Requisitos Previos
@@ -50,6 +53,13 @@ php artisan key:generate
 cd client
 npm install
 ```
+
+## Asistente IA (Chatbot)
+1. `cp chatbot/.env.example chatbot/.env` y completar `OPENAI_API_KEY` (clave de Groq `gsk_...` o de OpenAI `sk-...`). Lo que quede vacío (SMTP, Google Sheets) funciona en modo simulado; **no deje los valores de ejemplo** (`tu_correo@gmail.com`, etc.) porque se intentarían usar como reales.
+   - WhatsApp: `cp .env.example .env` en la raíz y definir `WAHA_API_KEY` / `WAHA_DASHBOARD_PASSWORD` (credenciales fijas; WAHA y el chatbot usan la misma clave). Luego entrar a http://localhost:3000/dashboard, iniciar la sesión `default` y escanear el QR con WhatsApp (la sesión queda guardada en el volumen `waha_sessions`).
+2. Con Docker: `docker compose up -d readout-chatbot waha` → http://localhost:8501
+   Sin Docker: `cd chatbot && python -m venv venv && venv\Scriptsctivate && pip install -r requirements.txt && python -m streamlit run app.py`
+3. En el frontend aparece en el menú lateral como **Asistente IA** (`/chatbot`). Si el chatbot corre en otra URL, definir `VITE_CHATBOT_URL` en `client/.env`.
 
 ## Credenciales por defecto
 - **Admin Laravel**: admin@biblioteca.com / admin123

@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
 
+const ScannerView = () => import('@/views/ScannerView.vue')
+const ScansView   = () => import('@/views/ScansView.vue')
 const LoginView     = () => import('@/views/LoginView.vue')
 const DashboardView = () => import('@/views/DashboardView.vue')
 const BooksView     = () => import('@/views/BooksView.vue')
@@ -9,6 +11,8 @@ const PublishersView = () => import('@/views/PublishersView.vue')
 const LoansView     = () => import('@/views/LoansView.vue')
 const UsersView     = () => import('@/views/UsersView.vue')
 const GlpiView      = () => import('@/views/GlpiView.vue')
+const ChatbotView   = () => import('@/views/ChatbotView.vue')
+const LibraryMapView = () => import('@/views/LibraryMapView.vue')
 const NotFoundView  = () => import('@/views/NotFoundView.vue')
 
 const router = createRouter({
@@ -48,6 +52,18 @@ const router = createRouter({
       component: PublishersView,
       meta: { title: 'Editoriales', permission: 'catalog.manage' },
     },
+        {
+      path: '/scanner',
+      name: 'scanner',
+      component: ScannerView,
+      meta: { title: 'Escáner', permission: 'books.manage' },
+    },
+    {
+      path: '/scans',
+      name: 'scans',
+      component: ScansView,
+      meta: { title: 'Libros escaneados', permission: 'books.manage' },
+    },
     {
       path: '/loans',
       name: 'loans',
@@ -65,6 +81,18 @@ const router = createRouter({
       name: 'glpi',
       component: GlpiView,
       meta: { title: 'GLPI', permission: 'glpi.manage' },
+    },
+    {
+      path: '/library-map',
+      name: 'library-map',
+      component: LibraryMapView,
+      meta: { title: 'Biblioteca 3D' },
+    },
+    {
+      path: '/chatbot',
+      name: 'chatbot',
+      component: ChatbotView,
+      meta: { title: 'Asistente IA' },
     },
     {
       path: '/:pathMatch(.*)*',
