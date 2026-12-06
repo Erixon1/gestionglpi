@@ -49,7 +49,7 @@ class ImportLibraryBooks extends Command
         $total = 0;
 
         foreach (self::SUBJECTS as $genreName => $subjects) {
-            $genre = Genre::where('name', $genreName)->first();
+            $genre = Genre::whereRaw("REPLACE(name, ' ', '') = ?", [str_replace(' ', '', $genreName)])->first();
             if (!$genre) {
                 $this->warn("Género \"{$genreName}\" no existe, se omite.");
                 continue;

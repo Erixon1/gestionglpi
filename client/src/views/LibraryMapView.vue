@@ -333,7 +333,7 @@ async function loadMap() {
 onMounted(async () => {
   scene = new LibraryScene(stage.value, {
     onSelectBook: (b) => select(b),
-    onModeChange: (m) => { walking.value = m === 'walk' && scene?.walk.isLocked },
+    onModeChange: (m) => { walking.value = m === 'walk-locked' },
     onFloorChange: (f) => { visibleFloor.value = f },
   })
   scene.onTourEnd = () => { touring.value = false }

@@ -72,7 +72,7 @@ export class LibraryScene {
 
     this.walk = new PointerLockControls(this.camera, this.renderer.domElement)
     this.walk.addEventListener('unlock', () => { if (this.mode === 'walk' && !this.tour) this.onModeChange('walk-paused') })
-    this.walk.addEventListener('lock', () => this.onModeChange('walk'))
+    this.walk.addEventListener('lock', () => this.onModeChange('walk-locked'))
 
     this.raycaster = new THREE.Raycaster()
     this.pointer = new THREE.Vector2()
@@ -330,7 +330,6 @@ export class LibraryScene {
   buildBooks(f, g) {
     const layout = this.layout
     const s = layout.shelf
-    const density = layout.decor_density ?? 0.7
     const real = this.placed.filter((b) => b._floor === f.id)
     const colorOf = (b) => STATUS_COLORS[b.status] ?? this.genreColor[b.genre]
     const slot = s.length / s.per_level
@@ -355,18 +354,8 @@ export class LibraryScene {
 
     // Decorativos en huecos libres
     const shelves = Object.values(this.shelfByCode).filter((x) => x.floor === f.id)
-    const occupied = new Set(real.map((b) => `${b.shelf_code}:${b.shelf_level}:${b.shelf_position}`))
+    // Sin libros decorativos: solo se muestran los libros reales
     const decor = []
-    shelves.forEach((shelf, si) => {
-      for (let lv = 1; lv <= s.levels; lv++) {
-        for (let p = 1; p <= s.per_level; p++) {
-          if (occupied.has(`${shelf.code}:${lv}:${p}`)) continue
-          if (rand(si + f.id * 97, lv, p) > density) continue
-          const h = 0.22 + rand(p, si, lv) * 0.12
-          decor.push({ shelf, level: lv, position: p, height: h, color: DECOR_COLORS[Math.floor(rand(lv, p, si) * DECOR_COLORS.length)] })
-        }
-      }
-    })
     if (decor.length) {
       const dm = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), decor.length)
       decor.forEach((d, i) => {

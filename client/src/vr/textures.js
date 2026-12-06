@@ -51,6 +51,17 @@ export function floorTexture(base = '#d8cbb3', line = '#bfae8f') {
  * Lomos de todos los libros de una estantería (reales con título + identificador;
  * decorativos sólo con color). `items` = [{ level, position, color, height, book? }]
  */
+function wrapLines(ctx, words, maxW) {
+  const lines = []
+  let cur = ''
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w
+    if (cur && ctx.measureText(next).width > maxW) { lines.push(cur); cur = w } else cur = next
+  }
+  if (cur) lines.push(cur)
+  return lines
+}
+
 export function spineTexture(layout, items) {
   const S = layout.shelf
   const ppm = 256
@@ -77,13 +88,20 @@ export function spineTexture(layout, items) {
     ctx.translate(cx, y + (bh - 20) / 2 + 3)
     ctx.rotate(-Math.PI / 2)
     ctx.fillStyle = '#fff'
-    ctx.font = `600 ${Math.floor(bw * 0.42)}px system-ui, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    let t = it.book.title || ''
-    while (ctx.measureText(t).width > bh - 30 && t.length > 3) t = t.slice(0, -2)
-    if (t !== it.book.title) t = t.trim() + '…'
-    ctx.fillText(t, 0, 0)
+    // Título completo: se reparte en varias líneas y se reduce la fuente hasta que quepa
+    const maxW = bh - 30
+    const words = (it.book.title || '').trim().split(/\s+/)
+    let size = Math.floor(bw * 0.42), lines
+    for (;;) {
+      ctx.font = `600 ${size}px system-ui, sans-serif`
+      lines = wrapLines(ctx, words, maxW)
+      if ((lines.length * size * 1.1 <= bw * 0.92 && lines.every((l) => ctx.measureText(l).width <= maxW)) || size <= 6) break
+      size--
+    }
+    const lh = size * 1.1
+    lines.forEach((l, i) => ctx.fillText(l, 0, (i - (lines.length - 1) / 2) * lh))
     ctx.restore()
     // Etiqueta de identificación (nivel-posición)
     ctx.fillStyle = '#fff'

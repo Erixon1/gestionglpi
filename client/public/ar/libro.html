@@ -8,7 +8,9 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
   #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-  a-scene { position: fixed; inset: 0; z-index: 1; }
+  a-scene { position: fixed; inset: 0; z-index: 1; touch-action: none; }
+  a-scene canvas { touch-action: none; cursor: grab; }
+  a-scene canvas:active { cursor: grabbing; }
   #aviso {
     position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20;
     background: #101d1a; color: #fff; padding: 8px 14px; border-radius: 999px;
@@ -473,19 +475,58 @@
     }
   });
 
-  // Arrastrar el dedo gira el libro
-  var tocando = false, ultimoX = 0;
-  window.addEventListener('touchstart', function (e) {
-    if (e.target.closest && e.target.closest('#botones, #ficha')) { return; }
-    tocando = true; ultimoX = e.touches[0].clientX;
+  // Interaccion manual: arrastrar (mouse o dedo) gira el libro en ambos ejes,
+  // pellizco o rueda del mouse cambia el tamaño. Al soltar, el giro automatico
+  // se reanuda a los 3 s (si estaba activo).
+  var punteros = {}, distPrevia = 0, reanudar = null, girabaAntes = null;
+  function fueraDeUI(e) { return !(e.target.closest && e.target.closest('#botones, #ficha')); }
+  function pausarGiro() {
+    if (girabaAntes === null) { girabaAntes = girando; }
+    girando = false;
+    clearTimeout(reanudar);
+  }
+  function programarReanudar() {
+    clearTimeout(reanudar);
+    reanudar = setTimeout(function () { if (girabaAntes) { girando = true; } girabaAntes = null; }, 3000);
+  }
+  function distancia() {
+    var p = Object.values(punteros);
+    return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+  }
+  window.addEventListener('pointerdown', function (e) {
+    if (!grupo || !fueraDeUI(e)) { return; }
+    punteros[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(punteros).length === 2) { distPrevia = distancia(); }
+    pausarGiro();
   });
-  window.addEventListener('touchmove', function (e) {
-    if (!tocando || !grupo) { return; }
-    var x = e.touches[0].clientX;
-    grupo.object3D.rotation.y += (x - ultimoX) * 0.01;
-    ultimoX = x;
+  window.addEventListener('pointermove', function (e) {
+    var p = punteros[e.pointerId];
+    if (!p || !grupo) { return; }
+    var n = Object.keys(punteros).length;
+    if (n === 1) {
+      var r = grupo.object3D.rotation;
+      r.y += (e.clientX - p.x) * 0.01;
+      r.x = Math.max(-1.2, Math.min(1.2, r.x + (e.clientY - p.y) * 0.01));
+    }
+    p.x = e.clientX; p.y = e.clientY;
+    if (n === 2) {
+      var d = distancia();
+      if (distPrevia > 0) { escalar(d / distPrevia); }
+      distPrevia = d;
+    }
   });
-  window.addEventListener('touchend', function () { tocando = false; });
+  function soltar(e) {
+    delete punteros[e.pointerId];
+    distPrevia = Object.keys(punteros).length === 2 ? distancia() : 0;
+    if (!Object.keys(punteros).length) { programarReanudar(); }
+  }
+  window.addEventListener('pointerup', soltar);
+  window.addEventListener('pointercancel', soltar);
+  window.addEventListener('wheel', function (e) {
+    if (!grupo || !fueraDeUI(e)) { return; }
+    e.preventDefault();
+    escalar(e.deltaY < 0 ? 1.08 : 1 / 1.08);
+  }, { passive: false });
 
   window.addEventListener('load', async function () {
     // Camara trasera como fondo
@@ -500,8 +541,9 @@
       datos = await leerReadOut(isbn);
       mensaje('En vivo desde ReadOut: ' + datos.titulo);
     } catch (e) {
-      datos = JSON.parse(JSON.stringify(DEMO));
-      mensaje(isbn ? 'Sin datos de ReadOut (' + e.message + '): modo prueba' : 'Abre esta pagina desde "Ver en AR": datos de prueba');
+      // Solo libros reales: sin datos de ReadOut no se muestra ningún libro
+      mensaje(isbn ? 'No se encontró el libro en ReadOut (' + e.message + ')' : 'Abre esta pagina desde "Ver en AR" de un libro');
+      return;
     }
     if (new URLSearchParams(location.search).get('demo')) { document.body.classList.add('modo-demo'); }
     pintarFicha();
