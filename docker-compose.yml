@@ -60,7 +60,46 @@ services:
     volumes:
       - mailpit_data:/data
 
+  # Asistente IA ReadOut (Chatbot Streamlit: recepción, asesor, Whisper, Assistants API)
+  readout-chatbot:
+    build:
+      context: ./chatbot
+      dockerfile: Dockerfile
+    container_name: readout-chatbot
+    restart: unless-stopped
+    env_file:
+      - path: ./chatbot/.env
+        required: false
+    environment:
+      WAHA_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY}
+    ports:
+      - "8501:8501"
+    volumes:
+      - chatbot_data:/app/data
+    depends_on:
+      - waha
+
+  # WhatsApp HTTP API (notificaciones del chatbot). Panel: http://localhost:3000/dashboard
+  waha:
+    image: devlikeapro/waha
+    container_name: waha
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:?Defina WAHA_API_KEY en gestionglpi/.env}
+      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Defina WAHA_DASHBOARD_PASSWORD en gestionglpi/.env}
+      WHATSAPP_SWAGGER_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+      WHATSAPP_DEFAULT_ENGINE: WEBJS
+    ports:
+      - "3000:3000"
+    volumes:
+      - waha_sessions:/app/.sessions   # conserva la sesión de WhatsApp (no reescanear el QR)
+
 volumes:
   mariadb_data:
   glpi_data_prod:
   mailpit_data:
+  chatbot_data:
+  waha_sessions:

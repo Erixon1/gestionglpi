@@ -26,6 +26,10 @@ class Book extends Model
         'publisher_id',
         'status',
         'synopsis',
+        'shelf_code',
+        'shelf_level',
+        'shelf_position',
+        'cover_url',
     ];
 
     protected $casts = [

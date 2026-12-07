@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReadOut AR</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
+  #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  a-scene { position: fixed; inset: 0; z-index: 1; touch-action: none; }
+  a-scene canvas { touch-action: none; cursor: grab; }
+  a-scene canvas:active { cursor: grabbing; }
+  #aviso {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20;
+    background: #101d1a; color: #fff; padding: 8px 14px; border-radius: 999px;
+    font-size: 14px; max-width: 90vw; text-align: center;
+  }
+  #botones {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgba(16, 29, 26, .75));
+  }
+  button {
+    min-height: 44px; min-width: 64px; padding: 0 16px; border: 0; border-radius: 10px;
+    background: #f4efe4; color: #101d1a; font-weight: 600; font-size: 15px;
+  }
+  button:active { background: #d9d2bf; }
+  .demo { display: none; }
+  body.modo-demo .demo { display: inline-block; }
+  #ficha {
+    position: fixed; left: 12px; right: 12px; top: 64px; z-index: 15; max-height: 40vh; overflow-y: auto;
+    background: rgba(15, 27, 45, .94); color: #f4efe4; border-radius: 16px; padding: 16px 18px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .45); backdrop-filter: blur(6px);
+  }
+  #ficha.oculta { display: none; }
+  #f-estado { display: inline-block; padding: 3px 12px; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 700; }
+  #f-titulo { font: 700 22px/1.2 Georgia, serif; margin: 8px 0 2px; }
+  #f-autor { margin: 0 0 12px; color: #c9d4d8; font-size: 15px; }
+  #f-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0 0 12px; }
+  #f-datos div { margin: 0; }
+  #f-datos dt { color: #8fa3ad; font-size: 12px; }
+  #f-datos dd { margin: 0; font-size: 15px; }
+  #f-temas span { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 12px; }
+  #f-disp { margin: 6px 0 0; padding: 8px 12px; border-left: 4px solid #6b7280; background: rgba(255, 255, 255, .06); border-radius: 6px; font-size: 14px; }
+  #ficha.ampliada { max-height: 62vh; }
+  #f-btn-sin { width: 100%; min-height: 44px; margin-top: 10px; background: transparent; color: #f4efe4; border: 1px solid rgba(255,255,255,.35); }
+  #f-btn-sin:disabled { opacity: .6; }
+  #f-sinopsis { margin-top: 10px; }
+  #f-sinopsis.oculta { display: none; }
+  #f-sinopsis h2 { font: 700 16px Georgia, serif; margin: 0 0 6px; color: #e8d9a8; }
+  #f-sin-texto { margin: 0; font-size: 14px; line-height: 1.5; color: #e4e8ea; white-space: pre-line; }
+  #ficha { max-height: 52vh; }
+  #f-sin-texto.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #f-diag { margin: 4px 0 0; font-size: 11px; color: #8fa3ad; }
+</style>
+</head>
+<body>
+
+<video id="cam" autoplay playsinline muted></video>
+<canvas id="lienzo" width="512" height="720" style="display:none"></canvas>
+<canvas id="reversoCv" width="512" height="720" style="display:none"></canvas>
+<canvas id="lomoCv" width="154" height="980" style="display:none"></canvas>
+<canvas id="bordeV" width="128" height="128" style="display:none"></canvas>
+<canvas id="bordeH" width="128" height="128" style="display:none"></canvas>
+<div id="aviso" role="status">Cargando libro...</div>
+
+<div id="ficha">
+  <span id="f-estado"></span>
+  <h1 id="f-titulo"></h1>
+  <p id="f-autor"></p>
+  <dl id="f-datos"></dl>
+  <div id="f-temas"></div>
+  <div id="f-sinopsis">
+    <h2>Sinopsis</h2>
+    <p id="f-sin-texto" class="clamp"></p>
+    <p id="f-diag"></p>
+    <button id="f-btn-sin" type="button" onclick="alternarSinopsis()">Ver sinopsis completa</button>
+  </div>
+  <p id="f-disp"></p>
+</div>
+
+<div id="botones">
+  <button class="demo" onclick="prestar()">Prestar</button>
+  <button class="demo" onclick="devolver()">Devolver</button>
+  <button class="demo" onclick="vencer()">Vencido</button>
+  <button onclick="alternarFicha()">Ficha</button>
+  <button onclick="girando = !girando">Girar</button>
+  <button onclick="escalar(1.2)">+</button>
+  <button onclick="escalar(0.8)">&minus;</button>
+</div>
+
+<a-scene renderer="alpha: true" background="transparent: true" xr-mode-ui="enabled: false">
+  <a-camera position="0 0 0" wasd-controls="enabled: false"
+            look-controls="touchEnabled: false; mouseEnabled: false"
+            cursor="fuse: false; rayOrigin: mouse"
+            raycaster="far: 50; objects: .clickable"></a-camera>
+  <a-light type="ambient" intensity="1.1"></a-light>
+  <a-light type="directional" intensity="1.2" position="1 2 3"></a-light>
+  <a-entity id="libro" position="0 -0.95 -2.6" flotar></a-entity>
+</a-scene>
+
+<script>
+  var COLORES = {
+    'Disponible': '#2f9e5b', 'Prestado': '#e6a100', 'Vencido': '#d64545',
+    'Mantenimiento': '#6b7280', 'No catalogado': '#6b7280'
+  };
+  var DEMO = { titulo: 'Libro de prueba', autor: 'Autor de ejemplo', isbn: '978-0-00-000000-0',
+               estado: 'Disponible', lector: '', devolucion: '', portadas: [],
+               editorial: 'Editorial de ejemplo', prestamo: '',
+               sinopsis: 'Texto de ejemplo para probar la sinopsis. Aqui aparecera el resumen del libro cuando ReadOut tenga conexion.' };
+
+  var datos = null, grupo = null, panel = null, escala = 1, girando = true;
+
+  function sinTildes(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function fechaEnDias(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('es-PE'); }
+  function mensaje(t) { document.getElementById('aviso').textContent = t; }
+
+  // Token de sesion que guarda ReadOut (hay que haber iniciado sesion en este mismo enlace)
+  function esToken(s) {
+    return typeof s === 'string' && (/^\d+\|[A-Za-z0-9]{30,}$/.test(s) || /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(s));
+  }
+  function buscarToken(x, prof) {
+    if (esToken(x)) { return x; }
+    if (prof > 4 || !x || typeof x !== 'object') { return null; }
+    for (var k in x) {
+      if (/token/i.test(k) && typeof x[k] === 'string' && x[k].length > 20) { return x[k]; }
+      var r = buscarToken(x[k], prof + 1);
+      if (r) { return r; }
+    }
+    return null;
+  }
+  // Revisa todas las claves guardadas, sin importar como se llamen
+  function obtenerToken() {
+    var almacenes = [window.localStorage, window.sessionStorage];
+    for (var a = 0; a < almacenes.length; a++) {
+      try {
+        for (var i = 0; i < almacenes[a].length; i++) {
+          var v = almacenes[a].getItem(almacenes[a].key(i));
+          var t = null;
+          try { t = buscarToken(JSON.parse(v), 0); } catch (e) { t = esToken(v) ? v : null; }
+          if (t) { return t; }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  // Lee el libro por ISBN desde la API de ReadOut: GET /api/scans/lookup/{isbn}
+  async function leerReadOut(isbn) {
+    var headers = { 'Accept': 'application/json' };
+    var token = obtenerToken();
+    if (token) { headers['Authorization'] = 'Bearer ' + token; }
+    var r = await fetch('/api/scans/lookup/' + isbn, { headers: headers, credentials: 'include' });
+    if (!r.ok) { throw new Error('HTTP ' + r.status); }
+    var j = await r.json();
+    var estado = j.exists ? j.status : 'No catalogado';
+    var p = j.active_loan;
+    if (estado === 'Prestado' && p && p.status === 'Atrasado') { estado = 'Vencido'; }
+    return {
+      titulo: j.title || 'Libro no catalogado', autor: j.author || '', isbn: j.isbn,
+      estado: estado, lector: p ? p.user_name : '', devolucion: p ? p.return_date : '',
+      portadas: [j.cover_url, j.photo_url].filter(Boolean),
+      editorial: j.publisher || '', prestamo: p ? p.loan_date : ''
+    };
+  }
+
+  var portadaReal = false;
+  var colorBase = '#1c2536';
+
+  // Clave gratuita de Google Books (opcional): evita el error 429 de la cuota compartida
+  var GOOGLE_KEY = 'AIzaSyCjOzqLpttwPEI17Rg4Dad8FGha3r-TJqE';
+
+  // Sinopsis propias por ISBN (solo digitos). Tienen prioridad sobre las de internet.
+  // Formato:  '9780000000000': 'Texto de la sinopsis',
+  var SINOPSIS_LOCAL = {
+    '9780881134131': 'El libro plantea que la actitud con la que enfrentamos la vida influye en nuestros resultados mas que el talento o las circunstancias. John C. Maxwell explica como reconocer las actitudes que nos limitan, cambiar la forma de pensar y desarrollar habitos positivos para alcanzar metas personales y profesionales, con ejemplos y consejos practicos.'
+  };
+
+  function ajustarTexto(ctx, texto, x, y, ancho, alto, max) {
+    var palabras = String(texto || '').split(' '), linea = '', lineas = [];
+    palabras.forEach(function (p) {
+      var prueba = linea ? linea + ' ' + p : p;
+      if (ctx.measureText(prueba).width > ancho && linea) { lineas.push(linea); linea = p; } else { linea = prueba; }
+    });
+    if (linea) { lineas.push(linea); }
+    lineas = lineas.slice(0, max);
+    lineas.forEach(function (l, i) { ctx.fillText(l, x, y + i * alto); });
+    return lineas.length;
+  }
+
+  // Portada propia: se genera con los datos del libro y siempre se ve bien
+  function dibujarPortada() {
+    var c = document.getElementById('lienzo'), ctx = c.getContext('2d');
+    var color = COLORES[datos.estado] || '#6b7280';
+    var g = ctx.createLinearGradient(0, 0, 0, 720);
+    g.addColorStop(0, '#14213d'); g.addColorStop(1, '#0b6e6e');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 720);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.strokeRect(24, 24, 464, 672);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8d9a8'; ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.fillText('R E A D O U T', 256, 84);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 50px Georgia, serif';
+    var n = ajustarTexto(ctx, datos.titulo, 256, 200, 400, 62, 4);
+    ctx.fillStyle = '#e8d9a8'; ctx.fillRect(196, 170 + n * 62, 120, 4);
+    ctx.fillStyle = '#d6e4e4'; ctx.font = '32px Georgia, serif';
+    ajustarTexto(ctx, datos.autor, 256, 230 + n * 62, 400, 42, 2);
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText('ISBN ' + datos.isbn, 256, 580);
+  }
+
+  function refrescarTextura() {
+    if (portadaReal) { return; }
+    dibujarPortada();
+    var plano = grupo.querySelector('.portada');
+    var malla = plano && plano.getObject3D('mesh');
+    if (malla && malla.material && malla.material.map) { malla.material.map.needsUpdate = true; }
+  }
+
+  // Si hay portada oficial o foto del escaner, reemplaza la portada diseñada
+  function cargarPortada(urls, plano) {
+    var u = urls.shift();
+    if (!u) { return; }
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      portadaReal = true;
+      plano.setAttribute('material', 'shader: flat; src: ' + u);
+      try {
+        var c = document.createElement('canvas'); c.width = 8; c.height = 8;
+        var x = c.getContext('2d'); x.drawImage(img, 0, 0, 8, 8);
+        var px = x.getImageData(0, 0, 8, 8).data, r = 0, g = 0, b = 0, n = 0;
+        for (var i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
+        colorBase = 'rgb(' + Math.round(r / n * 0.7) + ',' + Math.round(g / n * 0.7) + ',' + Math.round(b / n * 0.7) + ')';
+      } catch (e) { /* imagen protegida: se queda el color base */ }
+      pintarTapas();
+    };
+    img.onerror = function () { cargarPortada(urls, plano); };
+    img.src = u;
+  }
+
+  function recortar(ctx, t, ancho) {
+    var o = String(t || '');
+    t = o;
+    while (ctx.measureText(t).width > ancho && t.length > 4) { t = t.slice(0, -2); }
+    return t === o ? t : t.trim() + '...';
+  }
+
+  // Lomo con el titulo en vertical, como un libro de verdad
+  function dibujarLomo() {
+    var c = document.getElementById('lomoCv'), ctx = c.getContext('2d');
+    ctx.fillStyle = colorBase; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fillRect(0, 60, c.width, 3); ctx.fillRect(0, c.height - 63, c.width, 3);
+    ctx.save();
+    ctx.translate(c.width / 2, c.height / 2); ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 52px Georgia, serif';
+    ctx.fillText(recortar(ctx, datos.titulo, 560), -90, 0);
+    ctx.font = '34px Georgia, serif'; ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.fillText(recortar(ctx, datos.autor, 250), 340, 0);
+    ctx.restore();
+  }
+
+  // Contraportada con extracto de la sinopsis y codigo de barras
+  function dibujarReverso() {
+    var c = document.getElementById('reversoCv'), ctx = c.getContext('2d');
+    ctx.fillStyle = colorBase; ctx.fillRect(0, 0, 512, 720);
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 3; ctx.strokeRect(28, 28, 456, 664);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#f4efe4'; ctx.font = 'bold 30px Georgia, serif';
+    ctx.fillText('Sinopsis', 56, 100);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(56, 116, 90, 3);
+    ctx.fillStyle = '#e8e2d4'; ctx.font = '22px Georgia, serif';
+    ajustarTexto(ctx, datos.sinopsis || (datos.titulo + ' - ' + datos.autor), 56, 160, 400, 32, 11);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(300, 560, 160, 100);
+    ctx.fillStyle = '#111111';
+    var dig = String(datos.isbn).replace(/\D/g, '') || '0', x = 310;
+    for (var i = 0; i < 40 && x < 448; i++) {
+      var w = 2 + (Number(dig[i % dig.length]) % 3);
+      if (i % 2 === 0) { ctx.fillRect(x, 570, w, 60); }
+      x += w + 2;
+    }
+    ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(dig, 380, 652);
+    ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.font = 'bold 18px system-ui, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('READOUT', 56, 650);
+  }
+
+  // Borde de las paginas: lineas finas como hojas apiladas
+  function dibujarBordes() {
+    ['bordeV', 'bordeH'].forEach(function (id) {
+      var c = document.getElementById(id), ctx = c.getContext('2d');
+      ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = 'rgba(110,90,60,.28)';
+      for (var i = 0; i < 128; i += 3) {
+        if (id === 'bordeV') { ctx.fillRect(i, 0, 1, 128); } else { ctx.fillRect(0, i, 128, 1); }
+      }
+    });
+  }
+
+  function tex(clase) {
+    var pl = grupo && grupo.querySelector('.' + clase);
+    var m = pl && pl.getObject3D('mesh');
+    if (m && m.material && m.material.map) { m.material.map.needsUpdate = true; }
+  }
+
+  function pintarTapas() {
+    if (!grupo) { return; }
+    grupo.querySelectorAll('.tapa').forEach(function (e) { e.setAttribute('color', colorBase); });
+    dibujarLomo(); dibujarReverso();
+    tex('lomo'); tex('reverso');
+  }
+
+  function alternarSinopsis() {
+    var t = document.getElementById('f-sin-texto'), f = document.getElementById('ficha');
+    var abrir = t.classList.contains('clamp');
+    t.classList.toggle('clamp', !abrir);
+    f.classList.toggle('ampliada', abrir);
+    document.getElementById('f-btn-sin').textContent = abrir ? 'Ocultar sinopsis' : 'Ver sinopsis completa';
+  }
+
+  function construirLibro() {
+    var cont = document.getElementById('libro');
+    dibujarPortada(); dibujarLomo(); dibujarReverso(); dibujarBordes();
+    grupo = document.createElement('a-entity');
+    grupo.innerHTML =
+      '<a-box class="clickable tapa" position="0 0 0.1" width="1" height="1.4" depth="0.03" color="#1c2536"></a-box>' +
+      '<a-box class="clickable tapa" position="0 0 -0.1" width="1" height="1.4" depth="0.03" color="#1c2536"></a-box>' +
+      '<a-box class="clickable tapa" position="-0.5 0 0" width="0.04" height="1.4" depth="0.23" color="#1c2536"></a-box>' +
+      '<a-plane class="clickable portada" position="0 0 0.1155" width="1" height="1.4" material="shader: flat; src: #lienzo"></a-plane>' +
+      '<a-plane class="clickable reverso" position="0 0 -0.1155" rotation="0 180 0" width="1" height="1.4" material="shader: standard; roughness: 0.85; src: #reversoCv"></a-plane>' +
+      '<a-plane class="clickable lomo" position="-0.5205 0 0" rotation="0 -90 0" width="0.23" height="1.4" material="shader: standard; roughness: 0.8; src: #lomoCv"></a-plane>' +
+      '<a-plane class="clickable" position="0.485 0 0" rotation="0 90 0" width="0.17" height="1.34" material="shader: standard; roughness: 1; src: #bordeV"></a-plane>' +
+      '<a-plane class="clickable" position="0.0025 0.6705 0" rotation="-90 0 0" width="0.965" height="0.17" material="shader: standard; roughness: 1; src: #bordeH"></a-plane>' +
+      '<a-plane class="clickable" position="0.0025 -0.6705 0" rotation="90 0 0" width="0.965" height="0.17" material="shader: standard; roughness: 1; src: #bordeH"></a-plane>' +
+      '<a-circle rotation="-90 0 0" position="0 -0.83 0" radius="0.85" material="shader: flat; color: #000000; opacity: 0.25; transparent: true"></a-circle>';
+    grupo.setAttribute('rotation', '-8 0 0');
+    cont.appendChild(grupo);
+
+    grupo.addEventListener('click', alternarFicha);
+    cargarPortada((datos.portadas || []).slice(), grupo.querySelector('.portada'));
+    actualizar();
+  }
+
+  function actualizar() {
+    var d = datos, color = COLORES[d.estado] || '#6b7280';
+    pintarTapas();
+    pintarFicha();
+    refrescarTextura();
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function alternarFicha() { document.getElementById('ficha').classList.toggle('oculta'); }
+
+  // Ficha para el lector: no muestra datos de otros usuarios
+  function pintarFicha() {
+    var d = datos, color = COLORES[d.estado] || '#6b7280';
+    var el = function (id) { return document.getElementById(id); };
+    el('f-titulo').textContent = d.titulo;
+    el('f-autor').textContent = d.autor ? 'por ' + d.autor : '';
+    var b = el('f-estado'); b.textContent = d.estado; b.style.background = color;
+    var filas = [['Editorial', d.editorial], ['Año', d.anio], ['Páginas', d.paginas], ['ISBN', d.isbn]];
+    el('f-datos').innerHTML = filas.filter(function (f) { return f[1]; }).map(function (f) {
+      return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>';
+    }).join('');
+    el('f-temas').innerHTML = (d.temas || []).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+    var msg = 'Disponible para préstamo. Pídelo en el mostrador de la biblioteca.';
+    if (d.estado === 'Prestado' || d.estado === 'Vencido') {
+      msg = 'Actualmente en préstamo.' + (d.devolucion ? ' Devolución prevista: ' + d.devolucion + '.' : '');
+    } else if (d.estado === 'Mantenimiento') { msg = 'No disponible por mantenimiento.'; }
+    else if (d.estado === 'No catalogado') { msg = 'Este libro aún no está en el catálogo.'; }
+    el('f-disp').textContent = msg;
+    el('f-disp').style.borderLeftColor = color;
+    var bs = el('f-btn-sin'), st = el('f-sin-texto'), abierta = !st.classList.contains('clamp');
+    if (d.sinopsis === undefined) { st.textContent = 'Cargando sinopsis...'; bs.style.display = 'none'; el('f-diag').textContent = ''; }
+    else if (!d.sinopsis) { st.textContent = 'Sinopsis no disponible para este libro.'; bs.style.display = 'none'; el('f-diag').textContent = d.diag || ''; }
+    else { st.textContent = d.sinopsis; bs.style.display = ''; bs.textContent = abierta ? 'Ocultar sinopsis' : 'Ver sinopsis completa'; el('f-diag').textContent = ''; }
+  }
+
+  function gk() { return GOOGLE_KEY ? '&key=' + GOOGLE_KEY : ''; }
+  async function pedirJSON(url) {
+    var r = await fetch(url);
+    if (!r.ok) { throw new Error(String(r.status)); }
+    return r.json();
+  }
+  function limpiarTexto(t) { return String(t || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+  async function sinopsisOpenLibrary(isbn) {
+    var d = (await pedirJSON('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=details'))['ISBN:' + isbn];
+    var det = d && d.details;
+    if (!det) { return ''; }
+    var t = det.description;
+    if (!t && det.works && det.works[0]) { t = (await pedirJSON('https://openlibrary.org' + det.works[0].key + '.json')).description; }
+    if (t && typeof t === 'object') { t = t.value; }
+    return limpiarTexto(t);
+  }
+
+  async function googlePorTitulo() {
+    var q = 'intitle:' + encodeURIComponent(datos.titulo) + (datos.autor ? '+inauthor:' + encodeURIComponent(datos.autor) : '');
+    var items = (await pedirJSON('https://www.googleapis.com/books/v1/volumes?q=' + q + '&maxResults=5' + gk())).items || [];
+    for (var i = 0; i < items.length; i++) {
+      var d = items[i].volumeInfo && items[i].volumeInfo.description;
+      if (d) { return limpiarTexto(d); }
+    }
+    return '';
+  }
+
+  // Año, paginas y temas (Open Library) y sinopsis (Google Books, luego Open Library)
+  async function enriquecer() {
+    var isbn = String(datos.isbn).replace(/[^0-9X]/gi, ''), sin = '', diag = [], googleCaido = false;
+    try {
+      var b = (await pedirJSON('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data'))['ISBN:' + isbn];
+      if (b) {
+        var m = String(b.publish_date || '').match(/\d{4}/);
+        datos.anio = m ? m[0] : '';
+        datos.paginas = b.number_of_pages || '';
+        datos.temas = (b.subjects || []).slice(0, 4).map(function (s) { return s.name; });
+      } else { diag.push('Open Library: sin ficha'); }
+    } catch (e) { diag.push('Open Library ' + e.message); }
+    pintarFicha();
+
+    sin = SINOPSIS_LOCAL[isbn] || '';
+    if (!sin) try {
+      var v = ((await pedirJSON('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&maxResults=1' + gk())).items || [])[0];
+      v = v && v.volumeInfo;
+      if (v) {
+        sin = limpiarTexto(v.description);
+        if (!datos.anio) { var m2 = String(v.publishedDate || '').match(/\d{4}/); datos.anio = m2 ? m2[0] : ''; }
+        if (!datos.paginas) { datos.paginas = v.pageCount || ''; }
+        if (!(datos.temas && datos.temas.length)) { datos.temas = (v.categories || []).slice(0, 4); }
+      }
+      if (!sin) { diag.push('Google ISBN: sin sinopsis'); }
+    } catch (e) { diag.push('Google ' + e.message); googleCaido = (e.message === '429' || e.message === '403'); }
+    if (!sin && !googleCaido) { try { sin = await googlePorTitulo(); if (!sin) { diag.push('Google titulo: sin sinopsis'); } } catch (e) { diag.push('Google titulo ' + e.message); } }
+    if (!sin) { try { sin = await sinopsisOpenLibrary(isbn); if (!sin) { diag.push('Open Library obra: sin sinopsis'); } } catch (e) { diag.push('Open Library obra ' + e.message); } }
+
+    datos.sinopsis = sin || datos.sinopsis || '';
+    datos.diag = sin ? '' : diag.join(' | ');
+    pintarFicha();
+    if (grupo) { dibujarReverso(); tex('reverso'); }
+  }
+
+  // Interacciones de demostracion (no cambian la base de datos)
+  function prestar() {
+    if (datos.estado !== 'Disponible') { mensaje('Este libro no esta disponible'); return; }
+    datos.estado = 'Prestado'; datos.lector = 'lector@lectores.test'; datos.prestamo = fechaEnDias(0); datos.devolucion = fechaEnDias(7);
+    actualizar(); mensaje('Libro prestado (demo)');
+  }
+  function devolver() {
+    if (datos.estado === 'Disponible') { mensaje('Este libro ya esta disponible'); return; }
+    datos.estado = 'Disponible'; datos.lector = ''; datos.prestamo = ''; datos.devolucion = '';
+    actualizar(); mensaje('Libro devuelto (demo)');
+  }
+  function vencer() {
+    if (datos.estado === 'Disponible') { mensaje('Primero presta el libro'); return; }
+    datos.estado = 'Vencido'; datos.devolucion = fechaEnDias(-3);
+    actualizar(); mensaje('Prestamo vencido (demo)');
+  }
+  function escalar(f) {
+    escala = Math.min(1.8, Math.max(0.4, escala * f));
+    grupo.setAttribute('scale', escala + ' ' + escala + ' ' + escala);
+  }
+
+  AFRAME.registerComponent('flotar', {
+    tick: function (t, dt) {
+      if (!grupo || !grupo.object3D) { return; }
+      if (girando) { grupo.object3D.rotation.y += dt * 0.0008; }
+      grupo.object3D.position.y = Math.sin(t / 600) * 0.04;
+    }
+  });
+
+  // Interaccion manual: arrastrar (mouse o dedo) gira el libro en ambos ejes,
+  // pellizco o rueda del mouse cambia el tamaño. Al soltar, el giro automatico
+  // se reanuda a los 3 s (si estaba activo).
+  var punteros = {}, distPrevia = 0, reanudar = null, girabaAntes = null;
+  function fueraDeUI(e) { return !(e.target.closest && e.target.closest('#botones, #ficha')); }
+  function pausarGiro() {
+    if (girabaAntes === null) { girabaAntes = girando; }
+    girando = false;
+    clearTimeout(reanudar);
+  }
+  function programarReanudar() {
+    clearTimeout(reanudar);
+    reanudar = setTimeout(function () { if (girabaAntes) { girando = true; } girabaAntes = null; }, 3000);
+  }
+  function distancia() {
+    var p = Object.values(punteros);
+    return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+  }
+  window.addEventListener('pointerdown', function (e) {
+    if (!grupo || !fueraDeUI(e)) { return; }
+    punteros[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(punteros).length === 2) { distPrevia = distancia(); }
+    pausarGiro();
+  });
+  window.addEventListener('pointermove', function (e) {
+    var p = punteros[e.pointerId];
+    if (!p || !grupo) { return; }
+    var n = Object.keys(punteros).length;
+    if (n === 1) {
+      var r = grupo.object3D.rotation;
+      r.y += (e.clientX - p.x) * 0.01;
+      r.x = Math.max(-1.2, Math.min(1.2, r.x + (e.clientY - p.y) * 0.01));
+    }
+    p.x = e.clientX; p.y = e.clientY;
+    if (n === 2) {
+      var d = distancia();
+      if (distPrevia > 0) { escalar(d / distPrevia); }
+      distPrevia = d;
+    }
+  });
+  function soltar(e) {
+    delete punteros[e.pointerId];
+    distPrevia = Object.keys(punteros).length === 2 ? distancia() : 0;
+    if (!Object.keys(punteros).length) { programarReanudar(); }
+  }
+  window.addEventListener('pointerup', soltar);
+  window.addEventListener('pointercancel', soltar);
+  window.addEventListener('wheel', function (e) {
+    if (!grupo || !fueraDeUI(e)) { return; }
+    e.preventDefault();
+    escalar(e.deltaY < 0 ? 1.08 : 1 / 1.08);
+  }, { passive: false });
+
+  window.addEventListener('load', async function () {
+    // Camara trasera como fondo
+    try {
+      var s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      document.getElementById('cam').srcObject = s;
+    } catch (e) { mensaje('Permite la camara (requiere HTTPS)'); }
+
+    var isbn = (new URLSearchParams(location.search).get('isbn') || '').replace(/[^0-9]/g, '');
+    try {
+      if (!isbn) { throw new Error('sin isbn'); }
+      datos = await leerReadOut(isbn);
+      mensaje('En vivo desde ReadOut: ' + datos.titulo);
+    } catch (e) {
+      // Solo libros reales: sin datos de ReadOut no se muestra ningún libro
+      mensaje(isbn ? 'No se encontró el libro en ReadOut (' + e.message + ')' : 'Abre esta pagina desde "Ver en AR" de un libro');
+      return;
+    }
+    if (new URLSearchParams(location.search).get('demo')) { document.body.classList.add('modo-demo'); }
+    pintarFicha();
+    enriquecer();
+    // Esperar a que la escena este lista antes de crear el libro
+    var escena = document.querySelector('a-scene');
+    if (escena.hasLoaded) { construirLibro(); } else { escena.addEventListener('loaded', construirLibro); }
+  });
+</script>
+</body>
+</html>
